@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  # Envoy Proxy
+  envoy:
+    image: envoyproxy/envoy:v1.28-latest
+    container_name: envoy-proxy
+    ports:
+      - "10000:10000"  # Main listener
+      - "9901:9901"    # Admin interface
+    volumes:
+      - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml
+    networks:
+      - envoy-network
+    depends_on:
+      - user-service-1
+      - user-service-2
+      - product-service-1
+      - product-service-2
+    command: ["/usr/local/bin/envoy", "-c", "/etc/envoy/envoy.yaml", "--log-level", "info"]
+
+  # User Service - Instance 1
+  user-service-1:
+    build:
+      context: ./services/user-service
+      dockerfile: ../Dockerfile
+    container_name: user-service-1
+    environment:
+      - PORT=8001
+      - INSTANCE_NAME=user-service-1
+    networks:
+      - envoy-network
+
+  # User Service - Instance 2
+  user-service-2:
+    build:
+      context: ./services/user-service
+      dockerfile: ../Dockerfile
+    container_name: user-service-2
+    environment:
+      - PORT=8002
+      - INSTANCE_NAME=user-service-2
+    networks:
+      - envoy-network
+
+  # Product Service - Instance 1
+  product-service-1:
+    build:
+      context: ./services/product-service
+      dockerfile: ../Dockerfile
+    container_name: product-service-1
+    environment:
+      - PORT=8003
+      - INSTANCE_NAME=product-service-1
+    networks:
+      - envoy-network
+
+  # Product Service - Instance 2
+  product-service-2:
+    build:
+      context: ./services/product-service
+      dockerfile: ../Dockerfile
+    container_name: product-service-2
+    environment:
+      - PORT=8004
+      - INSTANCE_NAME=product-service-2
+    networks:
+      - envoy-network
+
+networks:
+  envoy-network:
+    driver: bridge
